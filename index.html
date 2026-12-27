@@ -1,24 +1,99 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <meta charset="UTF-8">
-  <title>Festival Game</title>
-  <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
-  <style>body { margin: 0; background: #000; }</style>
+<meta charset="UTF-8">
+<title>Festival Game</title>
+<script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
+<style>body{margin:0;background:#000;overflow:hidden}</style>
 </head>
 <body>
 <script>
-  const game = new Phaser.Game({
-    type: Phaser.AUTO,
-    width: 800,
-    height: 450,
-    backgroundColor: '#2b1a4a',
-    scene: {
-      create() {
-        this.add.text(400, 225, 'Hello, Festival!', { fontSize: '32px', color: '#ffffff' }).setOrigin(0.5);
-      }
-    }
+const W = 800, H = 450;
+const touch = { left: false, right: false, run: false, jump: false, attack: false };
+let facing = 1;
+
+const game = new Phaser.Game({
+  type: Phaser.AUTO,
+  width: W,
+  height: H,
+  backgroundColor: '#2b1a4a',
+  physics: { default: 'arcade', arcade: { gravity: { y: 900 } } },
+  scene: { create, update }
+});
+
+function create() {
+  // Ground
+  this.ground = this.add.rectangle(W / 2, H - 20, W, 40, 0x3a2a1a);
+  this.physics.add.existing(this.ground, true);
+
+  // Player (placeholder rectangle until you have art)
+  this.player = this.add.rectangle(100, 300, 32, 48, 0xff9933);
+  this.physics.add.existing(this.player);
+  this.player.body.setCollideWorldBounds(true);
+  this.physics.add.collider(this.player, this.ground);
+
+  // Keyboard
+  this.cursors = this.input.keyboard.createCursorKeys();
+  this.attackKey = this.input.keyboard.addKey('SPACE');
+  this.runKey = this.input.keyboard.addKey('SHIFT');
+
+  this.add.text(10, 10, 'Arrows: move/jump  SHIFT: run  SPACE: attack', { fontSize: '14px', color: '#fff' });
+
+  // On-screen buttons for phones
+  makeButton(this, 60, H - 90, '<', 'left');
+  makeButton(this, 150, H - 90, '>', 'right');
+  makeButton(this, W - 160, H - 90, 'JUMP', 'jump');
+  makeButton(this, W - 70, H - 90, 'RUN', 'run');
+  makeButton(this, W - 160, H - 170, 'HIT', 'attack');
+}
+
+function makeButton(scene, x, y, label, id) {
+  const c = scene.add.circle(x, y, 36, 0xffffff, 0.25).setInteractive().setScrollFactor(0);
+  scene.add.text(x, y, label, { fontSize: '14px', color: '#fff' }).setOrigin(0.5).setScrollFactor(0);
+
+  c.on('pointerdown', () => {
+    if (id === 'left') touch.left = true;
+    if (id === 'right') touch.right = true;
+    if (id === 'run') touch.run = true;
+    if (id === 'jump') touch.jump = true;
+    if (id === 'attack') touch.attack = true;
   });
+
+  const release = () => {
+    if (id === 'left') touch.left = false;
+    if (id === 'right') touch.right = false;
+    if (id === 'run') touch.run = false;
+  };
+  c.on('pointerup', release);
+  c.on('pointerout', release);
+}
+
+function attack(scene) {
+  const p = scene.player;
+  const hit = scene.add.rectangle(p.x + facing * 30, p.y, 30, 20, 0xffff00, 0.8);
+  scene.tweens.add({ targets: hit, alpha: 0, duration: 150, onComplete: () => hit.destroy() });
+}
+
+function update() {
+  const body = this.player.body;
+  const running = this.runKey.isDown || touch.run;
+  const speed = running ? 260 : 160;
+
+  let vx = 0;
+  if (this.cursors.left.isDown || touch.left) vx = -speed;
+  else if (this.cursors.right.isDown || touch.right) vx = speed;
+  body.setVelocityX(vx);
+  if (vx !== 0) facing = Math.sign(vx);
+
+  const onGround = body.blocked.down || body.touching.down;
+  const jumpPressed = Phaser.Input.Keyboard.JustDown(this.cursors.up) || touch.jump;
+  if (jumpPressed && onGround) body.setVelocityY(-420);
+  touch.jump = false;
+
+  const attackPressed = Phaser.Input.Keyboard.JustDown(this.attackKey) || touch.attack;
+  if (attackPressed) attack(this);
+  touch.attack = false;
+}
 </script>
 </body>
 </html>
