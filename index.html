@@ -13,17 +13,18 @@
     z-index: 10;
   }
   .panel {
-    width: min(90vw, 420px); padding: 24px; box-sizing: border-box;
-    border: 3px solid #6b3d1e; border-radius: 12px; background: #1a1222e6;
+    width: min(90vw, 460px); padding: 24px; box-sizing: border-box;
+    border: 3px solid #6b3d1e; border-radius: 12px; background: #1a1222f0;
     text-align: center; box-shadow: 0 0 30px #ff7a1a55;
   }
-  h1 { color: #ff8c2b; font-size: 32px; margin: 0 0 16px; text-shadow: 0 0 10px #ff5a00; }
-  p { margin: 8px 0; }
+  h1 { color: #ff8c2b; font-size: 30px; margin: 0 0 14px; text-shadow: 0 0 10px #ff5a00; }
+  p { margin: 8px 0; line-height: 1.4; }
   button {
-    display: block; width: 100%; margin: 10px 0; padding: 14px; font-size: 18px; font-family: inherit;
+    display: block; width: 100%; margin: 10px 0; padding: 14px; font-size: 17px; font-family: inherit;
     color: #fff; background: linear-gradient(#7a1f3d, #3d0f22); border: 2px solid #ff7a1a;
     border-radius: 8px; cursor: pointer;
   }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
   input {
     width: 100%; box-sizing: border-box; padding: 12px; font-size: 18px; font-family: inherit;
     background: #0b0714; color: #ffb86b; border: 2px solid #6b3d1e; border-radius: 6px;
@@ -32,129 +33,517 @@
   .choice { display: flex; gap: 12px; }
   .choice button { flex: 1; }
   .hidden { display: none !important; }
-  #hud {
-    position: fixed; top: 8px; left: 8px; color: #ffb86b; font-size: 14px;
-    z-index: 5; pointer-events: none;
+  #gameWrap { position: fixed; inset: 0; display: none; background: #2b1a4a; }
+  #riddle {
+    position: fixed; inset: 0; background: #000b; display: flex;
+    align-items: center; justify-content: center; z-index: 50;
   }
 </style>
 </head>
 <body>
 
+<div id="gameWrap"></div>
+
 <div id="menu">
   <div class="panel">
-    <h1>Nightfall Festival</h1>
 
-    <div id="s-welcome">
+    <div id="welcome" class="screen">
+      <h1>Nightfall Festival</h1>
       <button id="btn-guest">Enter the Darkness (Play as Guest)</button>
     </div>
 
-    <div id="s-name" class="hidden">
-      <p>Enter your name (English letters and symbols only)</p>
-      <input id="name" maxlength="16" autocomplete="off" placeholder="YourName">
-      <div class="err" id="name-err"></div>
+    <div id="name" class="screen hidden">
+      <h1>Your Name</h1>
+      <p>English letters and symbols only</p>
+      <input id="nameInput" maxlength="16" autocomplete="off" placeholder="YourName">
+      <div class="err" id="nameErr"></div>
       <button id="btn-name">Continue</button>
     </div>
 
-    <div id="s-gender" class="hidden">
-      <p>Choose your character</p>
+    <div id="gender" class="screen hidden">
+      <h1>Choose Your Character</h1>
       <div class="choice">
-        <button data-g="boy">Boy</button>
-        <button data-g="girl">Girl</button>
+        <button data-g="men">Men</button>
+        <button data-g="women">Women</button>
       </div>
     </div>
+
+    <div id="story" class="screen hidden">
+      <h1>The Story</h1>
+      <p id="storyText"></p>
+      <button id="btn-story">Continue</button>
+    </div>
+
+    <div id="maps" class="screen hidden">
+      <h1>Choose a Map</h1>
+      <div id="mapList"></div>
+    </div>
+
+    <div id="victory" class="screen hidden">
+      <h1>Map Complete!</h1>
+      <p id="victoryText"></p>
+      <button id="btn-back">Back to Maps</button>
+    </div>
+
   </div>
 </div>
 
-<div id="hud" class="hidden"></div>
+<div id="riddle" class="hidden">
+  <div class="panel">
+    <p id="rq"></p>
+    <div id="ropts"></div>
+  </div>
+</div>
 
 <script>
+const W = 800, H = 450;
+
+const state = { name: '', gender: 'men', level: 1, mapDone: [false, false, false] };
+
+const STORY = 'On Halloween night, a mysterious world appears beyond the forest. Haunted mansions, ghost-filled villages, and cursed locations hide dangerous secrets. The player must explore these mysterious places, complete challenges, collect magical objects, and escape from the haunted world.';
+
+const MAPS = [
+  { name: 'Haunted Mansion', ready: true },
+  { name: 'Ghost Forest', ready: false },
+  { name: 'Cursed Carnival', ready: false }
+];
+
+const LEVELS = [
+  { title: 'Haunted Entrance', tasks: [
+    { type: 'find', kind: 'key', n: 1, text: 'Find the hidden key' },
+    { type: 'riddle', q: 'What has keys but cannot open any locks?', options: ['A piano', 'A door', 'A ghost'], answer: 0, text: 'Solve the riddle at the altar' },
+    { type: 'door', text: 'Unlock the door' },
+    { type: 'find', kind: 'magic', n: 2, text: 'Collect 2 magic objects' },
+    { type: 'exit', text: 'Escape through the exit' }
+  ]},
+  { title: 'Dark Rooms', tasks: [
+    { type: 'find', kind: 'magic', n: 2, text: 'Explore the rooms and find 2 objects' },
+    { type: 'avoid', secs: 20, text: 'Avoid the ghosts for 20 seconds' },
+    { type: 'find', kind: 'key', n: 1, text: 'Find the key' },
+    { type: 'door', text: 'Unlock the door' },
+    { type: 'exit', text: 'Escape through the exit' }
+  ]},
+  { title: 'Ghost Library', tasks: [
+    { type: 'find', kind: 'book', n: 2, text: 'Find 2 secret books' },
+    { type: 'riddle', q: 'What has a spine but no bones?', options: ['A book', 'A ghost', 'A candle'], answer: 0, text: 'Solve the riddle at the altar' },
+    { type: 'find', kind: 'key', n: 1, text: 'Find the key' },
+    { type: 'door', text: 'Unlock the door' },
+    { type: 'exit', text: 'Escape through the exit' }
+  ]},
+  { title: 'Underground', tasks: [
+    { type: 'find', kind: 'key', n: 1, text: 'Find the key in the tunnels' },
+    { type: 'avoid', secs: 15, text: 'Avoid the ghosts for 15 seconds' },
+    { type: 'find', kind: 'magic', n: 3, text: 'Collect 3 magical objects' },
+    { type: 'door', text: 'Unlock the door' },
+    { type: 'exit', text: 'Escape through the exit' }
+  ]},
+  { title: 'Final Mystery', tasks: [
+    { type: 'find', kind: 'key', n: 1, text: 'Find the key' },
+    { type: 'riddle', q: 'What can you break without touching it?', options: ['A promise', 'A glass', 'A mirror'], answer: 0, text: 'Solve the final riddle at the altar' },
+    { type: 'find', kind: 'clue', n: 2, text: 'Find 2 clues' },
+    { type: 'door', text: 'Unlock the final door' },
+    { type: 'exit', text: 'Escape the mansion' }
+  ]}
+];
+
+let game = null, audioCtx = null, heroColor = 0x3b2f5a, facing = 1;
+const touch = { left: false, right: false, run: false, jump: false, attack: false, use: false };
+
+// ---------- Helpers ----------
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+  const menu = document.getElementById('menu');
+  if (id) {
+    menu.classList.remove('hidden');
+    document.getElementById(id).classList.remove('hidden');
+  } else {
+    menu.classList.add('hidden');
+  }
+}
+
+function tone(freq, dur, type = 'square') {
+  if (!audioCtx) return;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = type;
+  o.frequency.value = freq;
+  g.gain.value = 0.05;
+  o.connect(g);
+  g.connect(audioCtx.destination);
+  o.start();
+  o.stop(audioCtx.currentTime + dur);
+}
+
+function dist(a, b) {
+  return Phaser.Math.Distance.Between(a.x, a.y, b.x, b.y);
+}
+
+function openRiddle(q, options, answer, done) {
+  document.getElementById('rq').textContent = q;
+  const box = document.getElementById('ropts');
+  box.innerHTML = '';
+  options.forEach((o, i) => {
+    const b = document.createElement('button');
+    b.textContent = o;
+    b.onclick = () => {
+      document.getElementById('riddle').classList.add('hidden');
+      done(i === answer);
+    };
+    box.appendChild(b);
+  });
+  document.getElementById('riddle').classList.remove('hidden');
+}
+
 // ---------- Menu flow ----------
-let playerName = '';
-
-const show = id => document.getElementById(id).classList.remove('hidden');
-const hide = id => document.getElementById(id).classList.add('hidden');
-
 document.getElementById('btn-guest').onclick = () => {
-  hide('s-welcome');
-  show('s-name');
-  document.getElementById('name').focus();
+  showScreen('name');
+  document.getElementById('nameInput').focus();
 };
 
 document.getElementById('btn-name').onclick = () => {
-  const name = document.getElementById('name').value.trim();
-  const err = document.getElementById('name-err');
+  const name = document.getElementById('nameInput').value.trim();
+  const err = document.getElementById('nameErr');
   if (!/^[\x20-\x7E]+$/.test(name)) {
     err.textContent = 'Use English letters and symbols only.';
   } else if (!/[A-Za-z]/.test(name)) {
     err.textContent = 'Include at least one English letter.';
   } else {
     err.textContent = '';
-    playerName = name;
-    hide('s-name');
-    show('s-gender');
+    state.name = name;
+    showScreen('gender');
   }
 };
 
 document.querySelectorAll('[data-g]').forEach(b => {
-  b.onclick = () => startGame(b.dataset.g);
+  b.onclick = () => {
+    state.gender = b.dataset.g;
+    heroColor = state.gender === 'men' ? 0x3b2f5a : 0x7a3b6e; // placeholder colors until the sprites are ready
+    document.getElementById('storyText').textContent = STORY;
+    showScreen('story');
+  };
 });
 
-// ---------- Game ----------
-const W = 800, H = 450;
-const touch = { left: false, right: false, run: false, jump: false, attack: false };
-let facing = 1;
-let heroColor = 0x3b2f5a;
+document.getElementById('btn-story').onclick = () => {
+  renderMaps();
+  showScreen('maps');
+};
 
-function startGame(gender) {
-  heroColor = gender === 'boy' ? 0x3b2f5a : 0x7a3b6e; // placeholder colors until the sprites are ready
-  hide('menu');
-  const hud = document.getElementById('hud');
-  hud.textContent = playerName + ' · ' + (gender === 'boy' ? 'Boy' : 'Girl');
-  hud.classList.remove('hidden');
+document.getElementById('btn-back').onclick = () => {
+  renderMaps();
+  showScreen('maps');
+};
 
-  new Phaser.Game({
-    type: Phaser.AUTO,
-    width: W,
-    height: H,
-    backgroundColor: '#2b1a4a',
-    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH, width: W, height: H },
-    physics: { default: 'arcade', arcade: { gravity: { y: 900 } } },
-    scene: { create, update }
+function renderMaps() {
+  const list = document.getElementById('mapList');
+  list.innerHTML = '';
+  MAPS.forEach((m, i) => {
+    const b = document.createElement('button');
+    if (!m.ready) {
+      b.textContent = m.name + ' (Coming soon)';
+      b.disabled = true;
+    } else {
+      b.textContent = m.name + (state.mapDone[i] ? ' (Replay)' : '');
+      b.onclick = () => playLevel(1);
+    }
+    list.appendChild(b);
   });
 }
 
-function create() {
-  this.ground = this.add.rectangle(W / 2, H - 20, W, 40, 0x3a2a1a);
-  this.physics.add.existing(this.ground, true);
+// ---------- Game ----------
+class LevelScene extends Phaser.Scene {
+  constructor() { super('Level'); }
 
-  this.player = this.add.rectangle(100, 300, 32, 48, heroColor);
-  this.physics.add.existing(this.player);
-  this.player.body.setCollideWorldBounds(true);
-  this.physics.add.collider(this.player, this.ground);
+  init(data) {
+    if (data && data.level) state.level = data.level;
+  }
 
-  this.cursors = this.input.keyboard.createCursorKeys();
-  this.attackKey = this.input.keyboard.addKey('SPACE');
-  this.runKey = this.input.keyboard.addKey('SHIFT');
+  create() {
+    const L = LEVELS[state.level - 1];
+    this.L = L;
+    this.tasks = L.tasks.map(t => ({ ...t })); // copy so solved flags reset each run
+    this.cur = 0;
+    this.collected = { key: 0, magic: 0, book: 0, clue: 0 };
+    this.safeTime = 0;
+    this.doorOpen = false;
+    this.paused = false;
+    this.catchCooldown = 0;
+    this.ghosts = [];
+    this.nearExit = false;
+    this.lastHint = 0;
+    this.lastGhostTone = 0;
+    this.colors = { key: 0xffd700, magic: 0xff8c2b, book: 0xc8a878, clue: 0x9effc9 };
 
-  makeButton(this, 60, H - 90, '<', 'left');
-  makeButton(this, 150, H - 90, '>', 'right');
-  makeButton(this, W - 160, H - 90, 'JUMP', 'jump');
-  makeButton(this, W - 70, H - 90, 'RUN', 'run');
-  makeButton(this, W - 160, H - 170, 'HIT', 'attack');
+    const solid = (x, y, w, h, c) => {
+      const r = this.add.rectangle(x, y, w, h, c);
+      this.physics.add.existing(r, true);
+      return r;
+    };
+    this.solids = [
+      solid(W / 2, H - 20, W, 40, 0x3a2a1a),
+      solid(170, 300, 120, 16, 0x4a3a5a),
+      solid(560, 250, 140, 16, 0x4a3a5a)
+    ];
+
+    this.player = this.add.rectangle(60, H - 100, 32, 48, heroColor);
+    this.physics.add.existing(this.player);
+    this.player.body.setCollideWorldBounds(true);
+    this.solids.forEach(s => this.physics.add.collider(this.player, s));
+
+    this.doorRect = solid(480, H - 85, 24, 90, 0x6b3d1e);
+    this.physics.add.collider(this.player, this.doorRect, null, () => !this.doorOpen);
+
+    this.altar = this.add.circle(260, H - 60, 14, 0x7a3b9e);
+    this.exitPos = { x: 765, y: H - 60 };
+    this.add.rectangle(765, H - 60, 30, 40, 0x3fbf6f, 0.6);
+
+    this.items = [];
+    this.tasks.forEach(t => {
+      if (t.type === 'find') for (let i = 0; i < t.n; i++) this.spawnItem(t.kind);
+    });
+
+    this.spawnGhost();
+    this.time.addEvent({
+      delay: 12000, loop: true,
+      callback: () => { if (!this.paused && this.ghosts.length < 2) this.spawnGhost(); }
+    });
+
+    this.dark = this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.35).setDepth(20);
+    this.hudTasks = this.add.text(10, 10, '', { fontSize: '14px', color: '#ffb86b' }).setScrollFactor(0).setDepth(30);
+    this.hudMsg = this.add.text(W / 2, 120, '', { fontSize: '20px', color: '#ffd27a' }).setOrigin(0.5).setScrollFactor(0).setDepth(30);
+
+    this.cursors = this.input.keyboard.createCursorKeys();
+    this.attackKey = this.input.keyboard.addKey('SPACE');
+    this.runKey = this.input.keyboard.addKey('SHIFT');
+    this.useKey = this.input.keyboard.addKey('E');
+
+    makeButton(this, 60, H - 90, '<', 'left');
+    makeButton(this, 150, H - 90, '>', 'right');
+    makeButton(this, W - 160, H - 90, 'JUMP', 'jump');
+    makeButton(this, W - 70, H - 90, 'RUN', 'run');
+    makeButton(this, W - 160, H - 170, 'HIT', 'attack');
+    makeButton(this, W - 70, H - 170, 'USE', 'use');
+
+    this.showMsg('Level ' + state.level + ': ' + L.title);
+    this.refreshHud();
+  }
+
+  spawnItem(kind) {
+    let x = Phaser.Math.Between(100, 720);
+    if (x > 440 && x < 520) x += 80; // keep items out of the door
+    const c = this.add.circle(x, H - 60, 10, this.colors[kind]);
+    this.items.push({ obj: c, kind });
+  }
+
+  spawnGhost() {
+    const onRight = this.player.x < 400;
+    const x = onRight ? Phaser.Math.Between(480, 760) : Phaser.Math.Between(40, 320);
+    const y = Phaser.Math.Between(120, H - 80);
+    const c = this.add.circle(x, y, 18, 0xbfa8ff);
+    c.setAlpha(0);
+    this.physics.add.existing(c);
+    c.body.setAllowGravity(false);
+    this.tweens.add({ targets: c, alpha: 0.85, duration: 600 });
+    this.ghosts.push({ obj: c, born: this.time.now, stunnedUntil: 0 });
+  }
+
+  update(time, delta) {
+    if (this.paused) return;
+    const dt = delta / 1000;
+
+    // Movement
+    const running = this.runKey.isDown || touch.run;
+    const speed = running ? 260 : 160;
+    let vx = 0;
+    if (this.cursors.left.isDown || touch.left) vx = -speed;
+    else if (this.cursors.right.isDown || touch.right) vx = speed;
+    this.player.body.setVelocityX(vx);
+    if (vx !== 0) facing = Math.sign(vx);
+
+    const onGround = this.player.body.blocked.down || this.player.body.touching.down;
+    if ((Phaser.Input.Keyboard.JustDown(this.cursors.up) || touch.jump) && onGround) {
+      this.player.body.setVelocityY(-420);
+    }
+    touch.jump = false;
+
+    if (Phaser.Input.Keyboard.JustDown(this.attackKey) || touch.attack) this.doAttack();
+    touch.attack = false;
+
+    const useNow = Phaser.Input.Keyboard.JustDown(this.useKey) || touch.use;
+    touch.use = false;
+
+    // Collect items
+    this.items = this.items.filter(it => {
+      if (dist(this.player, it.obj) < 26) {
+        it.obj.destroy();
+        this.collected[it.kind]++;
+        tone(660, 0.1);
+        this.showMsg('Found a ' + it.kind + '!');
+        return false;
+      }
+      return true;
+    });
+
+    // Altar (riddles) and door
+    if (useNow) {
+      const t = this.tasks[this.cur];
+      if (dist(this.player, this.altar) < 50) {
+        if (t && t.type === 'riddle') {
+          this.paused = true;
+          openRiddle(t.q, t.options, t.answer, ok => {
+            this.paused = false;
+            if (ok) {
+              t.solved = true;
+              this.showMsg('Correct!');
+              this.checkProgress();
+            } else {
+              this.showMsg('Wrong answer. Try again.');
+            }
+            this.refreshHud();
+          });
+        } else {
+          this.showMsg('Nothing to solve here yet.');
+        }
+      } else if (dist(this.player, this.doorRect) < 60) {
+        if (t && t.type === 'door') {
+          if (this.collected.key >= 1) {
+            this.doorOpen = true;
+            this.doorRect.destroy();
+            tone(440, 0.2);
+            this.showMsg('The door opens!');
+          } else {
+            this.showMsg('The door is locked. Find the key.');
+          }
+        } else {
+          this.showMsg('The door is locked.');
+        }
+      }
+    }
+
+    // Ghosts: chase, catch, and stun
+    let near = false;
+    this.ghosts = this.ghosts.filter(g => {
+      if (this.time.now - g.born > 15000) {
+        this.tweens.add({ targets: g.obj, alpha: 0, duration: 400, onComplete: () => g.obj.destroy() });
+        return false;
+      }
+      const d = dist(this.player, g.obj);
+      const stunned = this.time.now < g.stunnedUntil;
+      if (d < 220) near = true;
+      if (!stunned && d < 260) this.physics.moveToObject(g.obj, this.player, 60);
+      else g.obj.body.setVelocity(0, 0);
+      if (!stunned && d < 28 && this.catchCooldown <= 0) this.catchPlayer();
+      return true;
+    });
+    this.catchCooldown -= dt;
+
+    // Flickering lights and ghost sound when a ghost is near
+    if (near) {
+      this.dark.setAlpha(Phaser.Math.FloatBetween(0.15, 0.7));
+      if (this.time.now - this.lastGhostTone > 1200) {
+        tone(90, 0.4, 'sine');
+        this.lastGhostTone = this.time.now;
+      }
+    } else {
+      this.dark.setAlpha(0.35);
+    }
+
+    // Avoid task progress
+    const t = this.tasks[this.cur];
+    if (t && t.type === 'avoid' && !near) this.safeTime += dt;
+
+    // Exit
+    this.nearExit = dist(this.player, this.exitPos) < 40;
+    if (this.nearExit && t && t.type !== 'exit' && this.time.now - this.lastHint > 3000) {
+      this.lastHint = this.time.now;
+      this.showMsg('Finish your tasks first.');
+    }
+
+    this.checkProgress();
+    this.refreshHud();
+  }
+
+  checkProgress() {
+    const t = this.tasks[this.cur];
+    if (!t || this.paused) return;
+    let ok = false;
+    if (t.type === 'find') ok = this.collected[t.kind] >= t.n;
+    else if (t.type === 'riddle') ok = !!t.solved;
+    else if (t.type === 'door') ok = this.doorOpen;
+    else if (t.type === 'avoid') ok = this.safeTime >= t.secs;
+    else if (t.type === 'exit') ok = this.nearExit;
+    if (!ok) return;
+
+    this.cur++;
+    tone(520, 0.15);
+    if (this.cur >= this.tasks.length) this.levelComplete();
+    else this.showMsg('Task complete!');
+    this.refreshHud();
+  }
+
+  levelComplete() {
+    this.paused = true;
+    tone(880, 0.4);
+    if (state.level < LEVELS.length) {
+      this.showMsg('Level complete!');
+      this.time.delayedCall(2000, () => {
+        state.level++;
+        this.scene.restart({ level: state.level });
+      });
+    } else {
+      this.showMsg('Mansion cleared!');
+      this.time.delayedCall(1500, () => showVictory());
+    }
+  }
+
+  doAttack() {
+    tone(300, 0.08, 'triangle');
+    const hit = this.add.rectangle(this.player.x + facing * 30, this.player.y, 30, 20, 0xffff00, 0.8);
+    this.tweens.add({ targets: hit, alpha: 0, duration: 150, onComplete: () => hit.destroy() });
+    this.ghosts.forEach(g => {
+      if (dist(this.player, g.obj) < 70) {
+        g.stunnedUntil = this.time.now + 2000;
+        this.showMsg('Ghost stunned!');
+      }
+    });
+  }
+
+  catchPlayer() {
+    this.player.setPosition(60, H - 100);
+    this.player.body.setVelocity(0, 0);
+    this.catchCooldown = 1.5;
+    tone(180, 0.3, 'sawtooth');
+    this.showMsg('The ghost got you!');
+  }
+
+  showMsg(text) {
+    this.hudMsg.setText(text);
+    this.time.delayedCall(2000, () => {
+      if (this.hudMsg.active && this.hudMsg.text === text) this.hudMsg.setText('');
+    });
+  }
+
+  refreshHud() {
+    const lines = this.tasks.map((t, i) => (i < this.cur ? '[x] ' : i === this.cur ? '> ' : '[ ] ') + t.text);
+    this.hudTasks.setText(
+      state.name + ' (' + (state.gender === 'men' ? 'Man' : 'Woman') + ')\n' +
+      this.L.title + '\n' + lines.join('\n') +
+      '\n\nKeys: ' + this.collected.key + '   Magic: ' + this.collected.magic +
+      '   Books: ' + this.collected.book + '   Clues: ' + this.collected.clue
+    );
+  }
 }
 
 function makeButton(scene, x, y, label, id) {
-  const c = scene.add.circle(x, y, 36, 0xffffff, 0.25).setInteractive().setScrollFactor(0);
-  scene.add.text(x, y, label, { fontSize: '14px', color: '#fff' }).setOrigin(0.5).setScrollFactor(0);
-
+  const c = scene.add.circle(x, y, 36, 0xffffff, 0.25).setInteractive().setScrollFactor(0).setDepth(30);
+  scene.add.text(x, y, label, { fontSize: '14px', color: '#fff' }).setOrigin(0.5).setScrollFactor(0).setDepth(31);
   c.on('pointerdown', () => {
     if (id === 'left') touch.left = true;
     if (id === 'right') touch.right = true;
     if (id === 'run') touch.run = true;
     if (id === 'jump') touch.jump = true;
     if (id === 'attack') touch.attack = true;
+    if (id === 'use') touch.use = true;
   });
-
   const release = () => {
     if (id === 'left') touch.left = false;
     if (id === 'right') touch.right = false;
@@ -164,32 +553,40 @@ function makeButton(scene, x, y, label, id) {
   c.on('pointerout', release);
 }
 
-function attack(scene) {
-  const p = scene.player;
-  const hit = scene.add.rectangle(p.x + facing * 30, p.y, 30, 20, 0xffff00, 0.8);
-  scene.tweens.add({ targets: hit, alpha: 0, duration: 150, onComplete: () => hit.destroy() });
+const config = {
+  type: Phaser.AUTO,
+  parent: 'gameWrap',
+  width: W,
+  height: H,
+  backgroundColor: '#2b1a4a',
+  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+  physics: { default: 'arcade', arcade: { gravity: { y: 900 } } },
+  scene: [LevelScene]
+};
+
+function playLevel(n) {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  state.level = n;
+  showScreen(null);
+  document.getElementById('gameWrap').style.display = 'block';
+  if (!game) {
+    game = new Phaser.Game(config);
+  } else {
+    game.scene.stop('Level');
+    game.scene.start('Level', { level: n });
+  }
 }
 
-function update() {
-  const body = this.player.body;
-  const running = this.runKey.isDown || touch.run;
-  const speed = running ? 260 : 160;
-
-  let vx = 0;
-  if (this.cursors.left.isDown || touch.left) vx = -speed;
-  else if (this.cursors.right.isDown || touch.right) vx = speed;
-  body.setVelocityX(vx);
-  if (vx !== 0) facing = Math.sign(vx);
-
-  const onGround = body.blocked.down || body.touching.down;
-  const jumpPressed = Phaser.Input.Keyboard.JustDown(this.cursors.up) || touch.jump;
-  if (jumpPressed && onGround) body.setVelocityY(-420);
-  touch.jump = false;
-
-  const attackPressed = Phaser.Input.Keyboard.JustDown(this.attackKey) || touch.attack;
-  if (attackPressed) attack(this);
-  touch.attack = false;
+function showVictory() {
+  game.scene.stop('Level');
+  state.mapDone[0] = true;
+  document.getElementById('gameWrap').style.display = 'none';
+  document.getElementById('victoryText').textContent =
+    'The Haunted Mansion is cleared, ' + state.name + '. Ghost Forest will unlock in a future update.';
+  showScreen('victory');
 }
+
+showScreen('welcome');
 </script>
 </body>
 </html>
