@@ -146,7 +146,140 @@ const LEVELS = [
   ]}
 ];
 
-let game = null, audioCtx = null, heroColor = 0x3b2f5a, heroGender = 'men', facing = 1;
+// ---------- Original SVG art (no copied characters) ----------
+const ART = {
+bg: `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450">
+<defs>
+<linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1d3e"/><stop offset="1" stop-color="#120c1c"/></linearGradient>
+<linearGradient id="night" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2446"/><stop offset="1" stop-color="#4a3470"/></linearGradient>
+<radialGradient id="moon"><stop offset="0" stop-color="#ffffff"/><stop offset="0.6" stop-color="#e6e0ff"/><stop offset="1" stop-color="#e6e0ff" stop-opacity="0"/></radialGradient>
+<radialGradient id="warm"><stop offset="0" stop-color="#ff9a3c" stop-opacity="0.35"/><stop offset="1" stop-color="#ff9a3c" stop-opacity="0"/></radialGradient>
+<linearGradient id="curt" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2e0f1e"/><stop offset="1" stop-color="#55203a"/></linearGradient>
+<linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e2236"/><stop offset="1" stop-color="#140e1a"/></linearGradient>
+<radialGradient id="vig"><stop offset="0.55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.75"/></radialGradient>
+</defs>
+<rect width="800" height="450" fill="url(#wall)"/>
+<path d="M300 210 V110 Q300 60 345 60 Q390 60 390 110 V210 Z" fill="url(#night)" stroke="#120c1c" stroke-width="8"/>
+<circle cx="335" cy="104" r="50" fill="url(#moon)" opacity="0.6"/>
+<circle cx="335" cy="104" r="22" fill="#f4f0ff"/>
+<path d="M345 60 V210 M300 130 H390" stroke="#120c1c" stroke-width="5"/>
+<path d="M570 210 V110 Q570 60 615 60 Q660 60 660 110 V210 Z" fill="url(#night)" stroke="#120c1c" stroke-width="8"/>
+<circle cx="605" cy="104" r="40" fill="url(#moon)" opacity="0.5"/>
+<path d="M615 60 V210 M570 140 H660" stroke="#120c1c" stroke-width="5"/>
+<path d="M0 0 H110 Q70 110 100 230 Q50 280 0 250 Z" fill="url(#curt)" opacity="0.9"/>
+<path d="M800 0 H690 Q730 110 700 230 Q750 280 800 250 Z" fill="url(#curt)" opacity="0.9"/>
+<path d="M0 0 L60 40 M0 0 L40 70 M0 0 L80 20" stroke="#cfd8e8" stroke-opacity="0.25"/>
+<path d="M800 0 L740 40 M800 0 L760 70 M800 0 L720 20" stroke="#cfd8e8" stroke-opacity="0.25"/>
+<rect y="300" width="800" height="110" fill="#1d1428"/>
+<rect y="300" width="800" height="4" fill="#4a3a60"/>
+<rect x="110" y="292" width="120" height="16" fill="#5a3a24" stroke="#2a1a10"/>
+<rect x="490" y="242" width="140" height="16" fill="#5a3a24" stroke="#2a1a10"/>
+<rect y="400" width="800" height="50" fill="url(#floor)"/>
+<path d="M0 418 H800 M100 400 V450 M300 400 V450 M500 400 V450 M700 400 V450" stroke="#0f0a14" stroke-width="2"/>
+<circle cx="120" cy="200" r="60" fill="url(#warm)"/>
+<circle cx="420" cy="230" r="60" fill="url(#warm)"/>
+<circle cx="700" cy="200" r="60" fill="url(#warm)"/>
+<rect x="116" y="200" width="8" height="40" fill="#e8dcb0"/>
+<ellipse cx="120" cy="196" rx="4" ry="7" fill="#ffd27a"/>
+<rect x="416" y="230" width="8" height="40" fill="#e8dcb0"/>
+<ellipse cx="420" cy="226" rx="4" ry="7" fill="#ffd27a"/>
+<rect x="696" y="200" width="8" height="40" fill="#e8dcb0"/>
+<ellipse cx="700" cy="196" rx="4" ry="7" fill="#ffd27a"/>
+<circle cx="260" cy="400" r="80" fill="#9b5cff" opacity="0.12"/>
+<ellipse cx="400" cy="425" rx="420" ry="26" fill="#8a6fb0" opacity="0.12"/>
+<rect width="800" height="450" fill="url(#vig)"/>
+</svg>`,
+
+hero_men: `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="60" viewBox="0 0 40 60">
+<path d="M9 24 Q20 18 31 24 L34 56 L6 56 Z" fill="#2b2240"/>
+<path d="M14 24 L20 40 L26 24 Z" fill="#1a1428"/>
+<path d="M9 24 L5 44 L9 46 L12 30 Z" fill="#2b2240"/>
+<path d="M31 24 L35 44 L31 46 L28 30 Z" fill="#2b2240"/>
+<ellipse cx="20" cy="16" rx="7" ry="8" fill="#d9b38c"/>
+<path d="M12 14 Q20 2 28 14 L28 10 Q20 0 12 10 Z" fill="#1a1420"/>
+<rect x="16" y="15" width="2" height="2" fill="#0a0a10"/>
+<rect x="22" y="15" width="2" height="2" fill="#0a0a10"/>
+<rect x="11" y="54" width="7" height="4" fill="#0a0a10"/>
+<rect x="22" y="54" width="7" height="4" fill="#0a0a10"/>
+</svg>`,
+
+hero_women: `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="60" viewBox="0 0 40 60">
+<path d="M14 20 L26 20 L34 56 L6 56 Z" fill="#6a2e4a"/>
+<path d="M14 20 L20 32 L26 20 Z" fill="#3a1a2c"/>
+<path d="M14 22 L8 40 L11 41 L17 26 Z" fill="#6a2e4a"/>
+<path d="M26 22 L32 40 L29 41 L23 26 Z" fill="#6a2e4a"/>
+<ellipse cx="20" cy="15" rx="6.5" ry="7.5" fill="#d9b38c"/>
+<path d="M12 14 Q20 2 28 14 L30 30 Q20 24 10 30 Z" fill="#1a1420"/>
+<rect x="17" y="14" width="2" height="2" fill="#0a0a10"/>
+<rect x="21" y="14" width="2" height="2" fill="#0a0a10"/>
+<rect x="13" y="55" width="5" height="3" fill="#0a0a10"/>
+<rect x="22" y="55" width="5" height="3" fill="#0a0a10"/>
+</svg>`,
+
+ghost: `<svg xmlns="http://www.w3.org/2000/svg" width="56" height="72" viewBox="0 0 56 72">
+<defs><radialGradient id="gg" cx="0.5" cy="0.4" r="0.6"><stop offset="0" stop-color="#f0e8ff"/><stop offset="1" stop-color="#8a6fd0"/></radialGradient></defs>
+<circle cx="28" cy="34" r="30" fill="#bfa8ff" opacity="0.18"/>
+<path d="M28 6 C12 6 8 22 8 36 L8 60 L14 54 L20 64 L26 56 L32 64 L38 54 L44 60 L44 36 C44 22 40 6 28 6 Z" fill="url(#gg)" opacity="0.92"/>
+<path d="M18 26 L24 30 L18 34 Z" fill="#1a0c2a"/>
+<path d="M38 26 L32 30 L38 34 Z" fill="#1a0c2a"/>
+<ellipse cx="28" cy="44" rx="4" ry="5" fill="#1a0c2a"/>
+</svg>`,
+
+door: `<svg xmlns="http://www.w3.org/2000/svg" width="30" height="90" viewBox="0 0 30 90">
+<path d="M2 90 V20 Q2 2 15 2 Q28 2 28 20 V90 Z" fill="#5a3418" stroke="#2a180a" stroke-width="2"/>
+<path d="M6 30 H24 M6 60 H24" stroke="#2a2a30" stroke-width="3"/>
+<path d="M8 10 V88 M22 10 V88" stroke="#3a2010" stroke-width="2"/>
+<circle cx="22" cy="50" r="2.5" fill="#c9a24a"/>
+</svg>`,
+
+altar: `<svg xmlns="http://www.w3.org/2000/svg" width="60" height="46" viewBox="0 0 60 46">
+<defs><radialGradient id="ag"><stop offset="0" stop-color="#d9b8ff" stop-opacity="0.9"/><stop offset="1" stop-color="#7a3bd0" stop-opacity="0"/></radialGradient></defs>
+<ellipse cx="30" cy="12" rx="32" ry="20" fill="url(#ag)"/>
+<path d="M12 22 H48 L44 44 H16 Z" fill="#3e3052" stroke="#221a30"/>
+<ellipse cx="30" cy="20" rx="20" ry="6" fill="#7a5aa8"/>
+<ellipse cx="30" cy="20" rx="12" ry="3.5" fill="#d9b8ff"/>
+</svg>`,
+
+exit: `<svg xmlns="http://www.w3.org/2000/svg" width="34" height="48" viewBox="0 0 34 48">
+<defs><radialGradient id="eg"><stop offset="0" stop-color="#7dffb0" stop-opacity="0.5"/><stop offset="1" stop-color="#3fbf6f" stop-opacity="0"/></radialGradient></defs>
+<ellipse cx="17" cy="24" rx="20" ry="26" fill="url(#eg)"/>
+<path d="M5 48 V16 Q5 2 17 2 Q29 2 29 16 V48 Z" fill="#0c2216" stroke="#3fbf6f" stroke-width="2"/>
+<path d="M10 16 Q17 8 24 16 V48 H10 Z" fill="#1a4a2c"/>
+</svg>`,
+
+item_key: `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="28" viewBox="0 0 22 28">
+<circle cx="11" cy="8" r="6.5" fill="#ffd34a" stroke="#8a5a10" stroke-width="1.5"/>
+<circle cx="11" cy="8" r="2.5" fill="#2a1a10"/>
+<rect x="9.5" y="13" width="3" height="13" fill="#ffd34a" stroke="#8a5a10"/>
+<rect x="12" y="20" width="4" height="2.5" fill="#ffd34a"/>
+<rect x="12" y="24" width="3" height="2.5" fill="#ffd34a"/>
+</svg>`,
+
+item_orb: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+<defs><radialGradient id="og"><stop offset="0" stop-color="#fff1d0"/><stop offset="0.4" stop-color="#ff9a3c"/><stop offset="1" stop-color="#ff9a3c" stop-opacity="0"/></radialGradient></defs>
+<circle cx="12" cy="12" r="12" fill="url(#og)"/>
+<circle cx="12" cy="12" r="5" fill="#ffd9a0"/>
+</svg>`,
+
+item_book: `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="24" viewBox="0 0 18 24">
+<rect x="2" y="1" width="15" height="22" rx="1" fill="#7a4a2a" stroke="#3a2010"/>
+<rect x="2" y="1" width="3" height="22" fill="#4a2a14"/>
+<rect x="7" y="5" width="8" height="1.5" fill="#e8d0a0"/>
+<rect x="7" y="9" width="8" height="1.5" fill="#e8d0a0"/>
+</svg>`,
+
+item_clue: `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 22 22">
+<defs><linearGradient id="cg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d8ffe8"/><stop offset="1" stop-color="#3fbf6f"/></linearGradient></defs>
+<path d="M11 1 L21 11 L11 21 L1 11 Z" fill="url(#cg)" stroke="#0f3a1f"/>
+<circle cx="11" cy="11" r="2.5" fill="#0f3a1f"/>
+</svg>`
+};
+
+function svgURI(svg) {
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+let game = null, audioCtx = null, heroKey = 'hero_men', facing = 1;
 const touch = { left: false, right: false, run: false, jump: false, attack: false, use: false };
 
 // ---------- Helpers ----------
@@ -217,7 +350,7 @@ document.getElementById('btn-name').onclick = () => {
 document.querySelectorAll('[data-g]').forEach(b => {
   b.onclick = () => {
     state.gender = b.dataset.g;
-    heroGender = state.gender;
+    heroKey = state.gender === 'women' ? 'hero_women' : 'hero_men';
     document.getElementById('storyText').textContent = STORY;
     showScreen('story');
   };
@@ -249,210 +382,24 @@ function renderMaps() {
   });
 }
 
-// ---------- Drawing (procedural art, no image files) ----------
+// ---------- Game ----------
 function addPhys(scene, x, y, w, h) {
   const r = scene.add.rectangle(x, y, w, h, 0, 0);
   scene.physics.add.existing(r, true);
   return r;
 }
 
-function drawRoom(scene) {
-  const g = scene.add.graphics().setDepth(0);
-  g.fillStyle(0x221a2e, 1);
-  g.fillRect(0, 0, W, H);
-  g.lineStyle(1, 0x3a2d48, 0.6);
-  for (let y = 0; y < H - 40; y += 16) {
-    g.lineBetween(0, y, W, y);
-    const off = (y / 16) % 2 ? 0 : 16;
-    for (let x = off; x < W; x += 32) g.lineBetween(x, y, x, y + 16);
-  }
-  // Wainscot panel
-  g.fillStyle(0x2a2036, 1);
-  g.fillRect(0, H - 150, W, 110);
-  g.lineStyle(1, 0x4a3a5a, 0.8);
-  g.strokeRect(0, H - 150, W, 110);
-}
-
-function drawWindow(scene, x, y) {
-  const g = scene.add.graphics().setDepth(1);
-  g.fillStyle(0x6f8fc4, 0.35);
-  g.fillRect(x, y, 90, 130);
-  g.lineStyle(4, 0x3a2d48, 1);
-  g.strokeRect(x, y, 90, 130);
-  g.lineBetween(x + 45, y, x + 45, y + 130);
-  g.lineBetween(x, y + 65, x + 90, y + 65);
-  const flash = scene.add.rectangle(x + 45, y + 65, 90, 130, 0xffffff, 0).setDepth(2);
-  scene.lightningWindows = scene.lightningWindows || [];
-  scene.lightningWindows.push(flash);
-}
-
-function drawCurtain(scene, x, flip) {
-  const g = scene.add.graphics().setDepth(1);
-  g.fillStyle(0x4a1f2e, 1);
-  const pts = [
-    { x: x, y: 0 }, { x: x + 70 * flip, y: 0 },
-    { x: x + 50 * flip, y: 260 }, { x: x + 20 * flip, y: 200 }, { x: x, y: 320 }
-  ];
-  g.fillPoints(pts, true);
-}
-
-function drawCobweb(scene, x, y, dir) {
-  const g = scene.add.graphics().setDepth(1);
-  g.lineStyle(1, 0xcfd8e8, 0.25);
-  for (let a = 0; a <= 4; a++) {
-    const t = a / 4;
-    g.lineBetween(x, y, x + dir * 90 * (1 - t), y + 90 * t);
-  }
-  g.strokeCircle(x, y, 30);
-  g.strokeCircle(x, y, 60);
-}
-
-function drawChain(scene, x, top, len) {
-  const g = scene.add.graphics().setDepth(1);
-  g.fillStyle(0x7a7a8a, 0.8);
-  for (let y = top; y < top + len; y += 6) g.fillRect(x - 1, y, 3, 4);
-}
-
-function drawCandle(scene, x, y) {
-  const g = scene.add.graphics().setDepth(2);
-  g.fillStyle(0xd9cfa8, 1);
-  g.fillRect(x - 3, y, 6, 16);
-  const flame = scene.add.ellipse(x, y - 4, 6, 10, 0xffb040).setDepth(3);
-  scene.tweens.add({ targets: flame, scaleY: { from: 0.8, to: 1.25 }, duration: 120, yoyo: true, repeat: -1 });
-  const glow = scene.add.circle(x, y - 4, 40, 0xff9040, 0.12).setDepth(1);
-  scene.tweens.add({ targets: glow, alpha: { from: 0.05, to: 0.2 }, duration: 300, yoyo: true, repeat: -1 });
-}
-
-function drawBeam(scene, x, y, w) {
-  const g = scene.add.graphics().setDepth(2);
-  g.fillStyle(0x5a3a24, 1);
-  g.fillRect(x - w / 2, y - 8, w, 16);
-  g.lineStyle(1, 0x3a2414, 1);
-  for (let px = x - w / 2; px < x + w / 2; px += 20) g.lineBetween(px, y - 8, px, y + 8);
-}
-
-function drawFloor(scene) {
-  const g = scene.add.graphics().setDepth(2);
-  g.fillStyle(0x3a2a22, 1);
-  g.fillRect(0, H - 40, W, 40);
-  g.lineStyle(1, 0x2a1e18, 1);
-  for (let x = 0; x < W; x += 40) g.lineBetween(x, H - 40, x, H);
-  g.lineBetween(0, H - 26, W, H - 26);
-}
-
-function drawAltar(scene, x, y) {
-  const g = scene.add.graphics().setDepth(3);
-  g.fillStyle(0x4a3a5a, 1);
-  g.fillRect(x - 16, y - 8, 32, 14);
-  g.fillStyle(0x6a4a8a, 1);
-  g.fillEllipse(x, y - 8, 34, 10);
-  const glow = scene.add.circle(x, y - 8, 30, 0x9b5cff, 0.3).setDepth(3);
-  scene.tweens.add({ targets: glow, alpha: { from: 0.15, to: 0.5 }, scale: { from: 0.9, to: 1.1 }, duration: 900, yoyo: true, repeat: -1 });
-  const beam = scene.add.rectangle(x, y - 80, 24, 150, 0x9b5cff, 0.12).setDepth(3);
-  scene.tweens.add({ targets: beam, alpha: { from: 0.05, to: 0.2 }, duration: 1200, yoyo: true, repeat: -1 });
-}
-
-function drawDoor(scene, x, y) {
-  const g = scene.add.graphics().setDepth(3);
-  g.fillStyle(0x6b3d1e, 1);
-  g.fillRect(x - 12, y - 45, 24, 90);
-  g.lineStyle(2, 0x2a2a30, 1);
-  g.lineBetween(x - 12, y - 25, x + 12, y - 25);
-  g.lineBetween(x - 12, y + 15, x + 12, y + 15);
-  g.fillStyle(0x2a2a30, 1);
-  g.fillCircle(x + 6, y, 3);
-  return g;
-}
-
-function drawExit(scene, x, y) {
-  const g = scene.add.graphics().setDepth(3);
-  g.fillStyle(0x0f2a18, 1);
-  g.fillRect(x - 15, y - 20, 30, 40);
-  g.lineStyle(2, 0x3fbf6f, 1);
-  g.strokeRect(x - 15, y - 20, 30, 40);
-  const glow = scene.add.rectangle(x, y, 40, 50, 0x3fbf6f, 0.25).setDepth(2);
-  scene.tweens.add({ targets: glow, alpha: { from: 0.1, to: 0.4 }, duration: 800, yoyo: true, repeat: -1 });
-}
-
-function drawItem(scene, kind, x, y) {
-  const c = scene.add.container(x, y).setDepth(4);
-  const g = scene.add.graphics();
-  if (kind === 'key') {
-    g.fillStyle(0xffd700, 1);
-    g.fillCircle(0, -3, 6);
-    g.fillRect(-1, 2, 3, 10);
-    g.fillRect(1, 8, 4, 2);
-    const glow = scene.add.circle(0, 0, 14, 0xffd700, 0.2);
-    c.add(glow);
-  } else if (kind === 'magic') {
-    g.fillStyle(0xff8c2b, 1);
-    g.fillCircle(0, 0, 7);
-    const glow = scene.add.circle(0, 0, 14, 0xff8c2b, 0.25);
-    c.add(glow);
-    scene.tweens.add({ targets: glow, alpha: { from: 0.1, to: 0.5 }, duration: 600, yoyo: true, repeat: -1 });
-  } else if (kind === 'book') {
-    g.fillStyle(0xc8a878, 1);
-    g.fillRect(-6, -8, 12, 16);
-    g.lineStyle(1, 0x6b4a2a, 1);
-    g.lineBetween(-6, -2, 6, -2);
-  } else {
-    g.fillStyle(0x9effc9, 1);
-    g.fillTriangle(0, -8, 7, 0, 0, 8);
-    g.fillTriangle(0, -8, -7, 0, 0, 8);
-  }
-  c.add(g);
-  return c;
-}
-
-function playerVisual(scene, x, y, gender) {
-  const c = scene.add.container(x, y).setDepth(5);
-  const g = scene.add.graphics();
-  g.fillStyle(0xd9b38c, 1);
-  g.fillCircle(0, -12, 8);
-  g.fillStyle(0x1a1420, 1);
-  g.fillRect(-9, -20, 18, 6);
-  g.fillRect(-9, -14, 3, 10);
-  g.fillStyle(0x0a0a10, 1);
-  g.fillRect(-4, -12, 2, 2);
-  g.fillRect(2, -12, 2, 2);
-  if (gender === 'women') {
-    g.fillStyle(0x6a2e4a, 1);
-    g.fillTriangle(-10, -4, 10, -4, 15, 20);
-    g.fillTriangle(-10, -4, -15, 20, 15, 20);
-  } else {
-    g.fillStyle(0x2b2240, 1);
-    g.fillRect(-9, -4, 18, 24);
-  }
-  g.fillStyle(0x0a0a10, 1);
-  g.fillRect(-7, 20, 5, 3);
-  g.fillRect(2, 20, 5, 3);
-  c.add(g);
-  return c;
-}
-
-function ghostVisual(scene, x, y, scale = 1) {
-  const c = scene.add.container(x, y).setDepth(6);
-  const glow = scene.add.circle(0, 0, 26, 0xbfd8ff, 0.15);
-  const g = scene.add.graphics();
-  g.fillStyle(0xbfd8ff, 0.85);
-  g.fillCircle(0, -6, 14);
-  g.fillRect(-14, -6, 28, 16);
-  for (let i = 0; i < 3; i++) g.fillTriangle(-14 + i * 10, 10, -9 + i * 10, 10, -11.5 + i * 10, 20);
-  g.fillStyle(0x140a24, 1);
-  g.fillRect(-7, -8, 4, 5);
-  g.fillRect(3, -8, 4, 5);
-  g.fillEllipse(0, 2, 6, 4);
-  c.add([glow, g]);
-  c.setScale(scale);
-  return c;
-}
-
-// ---------- Game ----------
 class LevelScene extends Phaser.Scene {
   constructor() { super('Level'); }
 
   init(data) {
     if (data && data.level) state.level = data.level;
+  }
+
+  preload() {
+    Object.keys(ART).forEach(k => {
+      if (!this.textures.exists(k)) this.load.image(k, svgURI(ART[k]));
+    });
   }
 
   create() {
@@ -470,47 +417,34 @@ class LevelScene extends Phaser.Scene {
     this.nearExit = false;
     this.lastHint = 0;
     this.lastBeat = 0;
-    this.lightningWindows = [];
 
-    // Room
-    drawRoom(this);
-    drawWindow(this, 330, 60);
-    drawWindow(this, 600, 60);
-    drawCurtain(this, 0, 1);
-    drawCurtain(this, W, -1);
-    drawCobweb(this, 0, 0, 1);
-    drawCobweb(this, W, 0, -1);
-    drawChain(this, 240, 0, 110);
-    drawChain(this, 720, 0, 120);
-    drawCandle(this, 120, 200);
-    drawCandle(this, 420, 220);
-    drawCandle(this, 700, 200);
-    drawFloor(this);
+    // Room background
+    this.add.image(W / 2, H / 2, 'bg').setDepth(0);
 
-    // Solid surfaces (invisible physics) and their visuals
-    this.solids = [addPhys(this, W / 2, H - 20, W, 40)];
-    this.solids.push(addPhys(this, 170, 300, 120, 16));
-    drawBeam(this, 170, 300, 120);
-    this.solids.push(addPhys(this, 560, 250, 140, 16));
-    drawBeam(this, 560, 250, 140);
+    // Solid surfaces (invisible physics, matching the drawn beams and floor)
+    this.solids = [
+      addPhys(this, W / 2, H - 20, W, 40),
+      addPhys(this, 170, 300, 120, 16),
+      addPhys(this, 560, 250, 140, 16)
+    ];
 
     // Player
     this.player = this.add.rectangle(60, H - 100, 20, 40, 0, 0);
     this.physics.add.existing(this.player);
     this.player.body.setCollideWorldBounds(true);
     this.solids.forEach(s => this.physics.add.collider(this.player, s));
-    this.playerVis = playerVisual(this, 60, H - 100, heroGender);
+    this.playerVis = this.add.image(60, H - 110, heroKey).setDepth(5);
 
     // Door (blocks until opened)
     this.doorPhys = addPhys(this, 480, H - 85, 24, 90);
-    this.doorGfx = drawDoor(this, 480, H - 85);
+    this.doorImg = this.add.image(480, H - 85, 'door').setDepth(3);
     this.physics.add.collider(this.player, this.doorPhys, null, () => !this.doorOpen);
 
     // Altar and exit
     this.altarPos = { x: 260, y: H - 60 };
-    drawAltar(this, 260, H - 60);
+    this.add.image(260, H - 60, 'altar').setDepth(3);
     this.exitPos = { x: 765, y: H - 60 };
-    drawExit(this, 765, H - 60);
+    this.add.image(765, H - 60, 'exit').setDepth(3);
 
     // Items
     this.tasks.forEach(t => {
@@ -528,7 +462,7 @@ class LevelScene extends Phaser.Scene {
     this.scheduleWhisper();
 
     // Lighting overlay (flickers when a ghost is near)
-    this.dark = this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.35).setDepth(20);
+    this.dark = this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.3).setDepth(20);
 
     // HUD
     this.add.rectangle(10, 10, 300, 200, 0x000000, 0.55).setOrigin(0, 0).setScrollFactor(0).setDepth(29);
@@ -557,7 +491,9 @@ class LevelScene extends Phaser.Scene {
   spawnItem(kind) {
     let x = Phaser.Math.Between(100, 720);
     if (x > 440 && x < 520) x += 80; // keep items out of the door
-    const vis = drawItem(this, kind, x, H - 60);
+    const img = { key: 'item_key', magic: 'item_orb', book: 'item_book', clue: 'item_clue' }[kind];
+    const vis = this.add.image(x, H - 60, img).setDepth(4);
+    this.tweens.add({ targets: vis, y: H - 66, duration: 700, yoyo: true, repeat: -1 });
     this.items.push({ kind, x, vis });
   }
 
@@ -568,9 +504,8 @@ class LevelScene extends Phaser.Scene {
     const phys = this.add.rectangle(x, y, 28, 28, 0, 0);
     this.physics.add.existing(phys);
     phys.body.setAllowGravity(false);
-    const vis = ghostVisual(this, x, y);
-    vis.setAlpha(0);
-    this.tweens.add({ targets: vis, alpha: 1, duration: 600 });
+    const vis = this.add.image(x, y, 'ghost').setDepth(6).setAlpha(0);
+    this.tweens.add({ targets: vis, alpha: 0.92, duration: 600 });
     this.ghosts.push({ phys, vis, born: this.time.now, stunnedUntil: 0 });
   }
 
@@ -591,9 +526,6 @@ class LevelScene extends Phaser.Scene {
     this.time.delayedCall(Phaser.Math.Between(12000, 22000), () => {
       if (!this.paused) {
         this.cameras.main.flash(150, 200, 210, 255);
-        this.lightningWindows.forEach(w => {
-          this.tweens.add({ targets: w, alpha: { from: 0.6, to: 0 }, duration: 300 });
-        });
         tone(60, 0.25, 'triangle');
       }
       this.scheduleLightning();
@@ -608,8 +540,7 @@ class LevelScene extends Phaser.Scene {
   }
 
   jumpScare() {
-    const big = ghostVisual(this, W / 2, H / 2 - 10, 6);
-    big.setDepth(45);
+    const big = this.add.image(W / 2, H / 2 - 10, 'ghost').setScale(4).setDepth(45);
     tone(110, 0.5, 'sawtooth');
     this.cameras.main.shake(300, 0.02);
     this.cameras.main.flash(120, 255, 255, 255);
@@ -641,7 +572,9 @@ class LevelScene extends Phaser.Scene {
     const useNow = Phaser.Input.Keyboard.JustDown(this.useKey) || touch.use;
     touch.use = false;
 
-    this.playerVis.setPosition(this.player.x, this.player.y);
+    // Character art sits just above the physics box so the feet touch the ground
+    this.playerVis.setPosition(this.player.x, this.player.y - 10);
+    this.playerVis.setFlipX(facing < 0);
 
     // Collect items
     this.items = this.items.filter(it => {
@@ -680,7 +613,7 @@ class LevelScene extends Phaser.Scene {
           if (this.collected.key >= 1) {
             this.doorOpen = true;
             this.doorPhys.destroy();
-            this.doorGfx.destroy();
+            this.doorImg.destroy();
             tone(440, 0.2);
             this.showMsg('The door creaks open...');
           } else {
@@ -711,13 +644,13 @@ class LevelScene extends Phaser.Scene {
 
     // Flicker and heartbeat when a ghost is near
     if (near) {
-      this.dark.setAlpha(Phaser.Math.FloatBetween(0.15, 0.7));
+      this.dark.setAlpha(Phaser.Math.FloatBetween(0.15, 0.6));
       if (this.time.now - this.lastBeat > 700) {
         tone(60, 0.12, 'sine');
         this.lastBeat = this.time.now;
       }
     } else {
-      this.dark.setAlpha(0.35);
+      this.dark.setAlpha(0.3);
     }
 
     // Avoid task progress
@@ -770,7 +703,7 @@ class LevelScene extends Phaser.Scene {
 
   doAttack() {
     tone(300, 0.08, 'triangle');
-    const hit = this.add.rectangle(this.player.x + facing * 30, this.player.y, 30, 20, 0xffff00, 0.8).setDepth(7);
+    const hit = this.add.rectangle(this.player.x + facing * 30, this.player.y, 30, 20, 0xffff00, 0.5).setDepth(7);
     this.tweens.add({ targets: hit, alpha: 0, duration: 150, onComplete: () => hit.destroy() });
     this.ghosts.forEach(g => {
       if (dist(this.player, g.phys) < 70) {
