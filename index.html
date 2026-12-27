@@ -98,15 +98,9 @@
 <script>
 const W = 800, H = 450;
 
-const state = { name: '', gender: 'men', level: 1, mapDone: [false, false, false] };
+const state = { name: '', gender: 'men', map: 0, level: 1, mapDone: [false, false, false] };
 
 const STORY = 'On Halloween night, a mysterious world appears beyond the forest. Haunted mansions, ghost-filled villages, and cursed locations hide dangerous secrets. The player must explore these mysterious places, complete challenges, collect magical objects, and escape from the haunted world.';
-
-const MAPS = [
-  { name: 'Haunted Mansion', ready: true },
-  { name: 'Ghost Forest', ready: false },
-  { name: 'Cursed Carnival', ready: false }
-];
 
 const LEVELS = [
   { title: 'Haunted Entrance', tasks: [
@@ -144,6 +138,50 @@ const LEVELS = [
     { type: 'door', text: 'Unlock the final door' },
     { type: 'exit', text: 'Escape the mansion' }
   ]}
+];
+
+const FOREST_LEVELS = [
+  { title: 'Forest Edge', tasks: [
+    { type: 'find', kind: 'key', n: 1, text: 'Find the key under the roots' },
+    { type: 'riddle', q: 'What has roots that nobody ever sees?', options: ['A tree', 'A ghost', 'A river'], answer: 0, text: 'Solve the riddle at the altar' },
+    { type: 'door', text: 'Unlock the gate' },
+    { type: 'find', kind: 'magic', n: 2, text: 'Collect 2 glowing orbs' },
+    { type: 'exit', text: 'Leave the forest' }
+  ]},
+  { title: 'Whispering Paths', tasks: [
+    { type: 'find', kind: 'magic', n: 2, text: 'Collect 2 glowing orbs' },
+    { type: 'avoid', secs: 20, text: 'Hide from the ghosts for 20 seconds' },
+    { type: 'find', kind: 'key', n: 1, text: 'Find the key' },
+    { type: 'door', text: 'Unlock the gate' },
+    { type: 'exit', text: 'Leave the forest' }
+  ]},
+  { title: 'Old Cemetery Trail', tasks: [
+    { type: 'find', kind: 'book', n: 2, text: 'Read 2 old journal pages' },
+    { type: 'riddle', q: 'What has hands but cannot clap?', options: ['A clock', 'A ghost', 'A tree'], answer: 0, text: 'Solve the riddle at the altar' },
+    { type: 'find', kind: 'key', n: 1, text: 'Find the key' },
+    { type: 'door', text: 'Unlock the gate' },
+    { type: 'exit', text: 'Leave the forest' }
+  ]},
+  { title: 'Hanging Roots', tasks: [
+    { type: 'find', kind: 'key', n: 1, text: 'Find the key' },
+    { type: 'avoid', secs: 15, text: 'Avoid the ghosts for 15 seconds' },
+    { type: 'find', kind: 'magic', n: 3, text: 'Collect 3 glowing orbs' },
+    { type: 'door', text: 'Unlock the gate' },
+    { type: 'exit', text: 'Leave the forest' }
+  ]},
+  { title: 'Heart of the Forest', tasks: [
+    { type: 'find', kind: 'key', n: 1, text: 'Find the key' },
+    { type: 'riddle', q: 'What gets bigger the more you take away?', options: ['A hole', 'A tree', 'A ghost'], answer: 0, text: 'Solve the final riddle at the altar' },
+    { type: 'find', kind: 'clue', n: 2, text: 'Find 2 clues' },
+    { type: 'door', text: 'Unlock the gate' },
+    { type: 'exit', text: 'Leave the forest' }
+  ]}
+];
+
+const MAPS = [
+  { name: 'Haunted Mansion', ready: true, bg: 'bg', levels: LEVELS },
+  { name: 'Ghost Forest', ready: true, bg: 'forest', levels: FOREST_LEVELS },
+  { name: 'Cursed Carnival', ready: false, bg: 'bg', levels: LEVELS }
 ];
 
 // ---------- Original SVG art (no copied characters) ----------
@@ -187,6 +225,42 @@ bg: `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0
 <ellipse cx="700" cy="196" rx="4" ry="7" fill="#ffd27a"/>
 <circle cx="260" cy="400" r="80" fill="#9b5cff" opacity="0.12"/>
 <ellipse cx="400" cy="425" rx="420" ry="26" fill="#8a6fb0" opacity="0.12"/>
+<rect width="800" height="450" fill="url(#vig)"/>
+</svg>`,
+
+forest: `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1a2a"/><stop offset="1" stop-color="#2a1a3a"/></linearGradient>
+<radialGradient id="moon"><stop offset="0" stop-color="#fff8e0"/><stop offset="0.6" stop-color="#fff6dc"/><stop offset="1" stop-color="#fff6dc" stop-opacity="0"/></radialGradient>
+<radialGradient id="fog"><stop offset="0" stop-color="#8a7ab0" stop-opacity="0.35"/><stop offset="1" stop-color="#8a7ab0" stop-opacity="0"/></radialGradient>
+<radialGradient id="vig"><stop offset="0.55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.75"/></radialGradient>
+</defs>
+<rect width="800" height="450" fill="url(#sky)"/>
+<circle cx="640" cy="90" r="90" fill="url(#moon)" opacity="0.5"/>
+<circle cx="640" cy="90" r="38" fill="#fff6dc"/>
+<g fill="#1a1430">
+<path d="M70 400 Q80 300 75 200 L78 90 L84 200 Q90 300 96 400 Z"/>
+<path d="M180 400 Q190 320 186 230 L188 130 L194 230 Q198 320 204 400 Z"/>
+<path d="M300 400 Q310 300 306 210 L308 100 L314 210 Q318 300 324 400 Z"/>
+<path d="M520 400 Q530 310 526 220 L528 110 L534 220 Q538 310 544 400 Z"/>
+<path d="M650 400 Q660 300 656 200 L658 80 L664 200 Q668 300 674 400 Z"/>
+<path d="M740 400 Q748 320 744 240 L746 150 L752 240 Q756 320 762 400 Z"/>
+</g>
+<g stroke="#1a1430" stroke-width="5" stroke-linecap="round" fill="none">
+<path d="M78 150 L40 110 M78 220 L120 180 M76 300 L40 270"/>
+<path d="M188 180 L150 140 M188 260 L232 220"/>
+<path d="M308 160 L270 120 M308 240 L350 200"/>
+<path d="M528 170 L490 130 M528 250 L570 210"/>
+<path d="M658 140 L620 100 M658 220 L700 180"/>
+<path d="M746 200 L712 160 M746 280 L780 240"/>
+</g>
+<ellipse cx="400" cy="380" rx="460" ry="40" fill="url(#fog)"/>
+<ellipse cx="200" cy="330" rx="260" ry="30" fill="url(#fog)"/>
+<rect y="300" width="800" height="110" fill="#1a1428" opacity="0.6"/>
+<rect x="110" y="292" width="120" height="16" fill="#4a3020" stroke="#2a1a10"/>
+<rect x="490" y="242" width="140" height="16" fill="#4a3020" stroke="#2a1a10"/>
+<rect y="400" width="800" height="50" fill="#1e1a2a"/>
+<path d="M0 404 H800" stroke="#2a2440" stroke-width="2"/>
 <rect width="800" height="450" fill="url(#vig)"/>
 </svg>`,
 
@@ -371,12 +445,16 @@ function renderMaps() {
   list.innerHTML = '';
   MAPS.forEach((m, i) => {
     const b = document.createElement('button');
+    const unlocked = i === 0 || state.mapDone[i - 1];
     if (!m.ready) {
       b.textContent = m.name + ' (Coming soon)';
       b.disabled = true;
+    } else if (!unlocked) {
+      b.textContent = m.name + ' (Clear the previous map to unlock)';
+      b.disabled = true;
     } else {
       b.textContent = m.name + (state.mapDone[i] ? ' (Replay)' : '');
-      b.onclick = () => playLevel(1);
+      b.onclick = () => playLevel(1, i);
     }
     list.appendChild(b);
   });
@@ -403,7 +481,8 @@ class LevelScene extends Phaser.Scene {
   }
 
   create() {
-    const L = LEVELS[state.level - 1];
+    const MAP = MAPS[state.map];
+    const L = MAP.levels[state.level - 1];
     this.L = L;
     this.tasks = L.tasks.map(t => ({ ...t }));
     this.cur = 0;
@@ -418,8 +497,12 @@ class LevelScene extends Phaser.Scene {
     this.lastHint = 0;
     this.lastBeat = 0;
 
-    // Room background
-    this.add.image(W / 2, H / 2, 'bg').setDepth(0);
+    // Shifting room: the door and altar move to a new spot each time the level starts
+    this.doorX = Phaser.Math.Between(380, 540);
+    this.altarX = Phaser.Math.Between(180, 320);
+
+    // Background
+    this.add.image(W / 2, H / 2, MAP.bg).setDepth(0);
 
     // Solid surfaces (invisible physics, matching the drawn beams and floor)
     this.solids = [
@@ -436,13 +519,13 @@ class LevelScene extends Phaser.Scene {
     this.playerVis = this.add.image(60, H - 110, heroKey).setDepth(5);
 
     // Door (blocks until opened)
-    this.doorPhys = addPhys(this, 480, H - 85, 24, 90);
-    this.doorImg = this.add.image(480, H - 85, 'door').setDepth(3);
+    this.doorPhys = addPhys(this, this.doorX, H - 85, 24, 90);
+    this.doorImg = this.add.image(this.doorX, H - 85, 'door').setDepth(3);
     this.physics.add.collider(this.player, this.doorPhys, null, () => !this.doorOpen);
 
     // Altar and exit
-    this.altarPos = { x: 260, y: H - 60 };
-    this.add.image(260, H - 60, 'altar').setDepth(3);
+    this.altarPos = { x: this.altarX, y: H - 60 };
+    this.add.image(this.altarX, H - 60, 'altar').setDepth(3);
     this.exitPos = { x: 765, y: H - 60 };
     this.add.image(765, H - 60, 'exit').setDepth(3);
 
@@ -490,7 +573,8 @@ class LevelScene extends Phaser.Scene {
 
   spawnItem(kind) {
     let x = Phaser.Math.Between(100, 720);
-    if (x > 440 && x < 520) x += 80; // keep items out of the door
+    // Keep items out of the door's way
+    if (Math.abs(x - this.doorX) < 50) x = x < this.doorX ? this.doorX - 70 : this.doorX + 70;
     const img = { key: 'item_key', magic: 'item_orb', book: 'item_book', clue: 'item_clue' }[kind];
     const vis = this.add.image(x, H - 60, img).setDepth(4);
     this.tweens.add({ targets: vis, y: H - 66, duration: 700, yoyo: true, repeat: -1 });
@@ -689,14 +773,15 @@ class LevelScene extends Phaser.Scene {
   levelComplete() {
     this.paused = true;
     tone(880, 0.4);
-    if (state.level < LEVELS.length) {
+    const MAP = MAPS[state.map];
+    if (state.level < MAP.levels.length) {
       this.showMsg('Level complete!');
       this.time.delayedCall(2000, () => {
         state.level++;
         this.scene.restart({ level: state.level });
       });
     } else {
-      this.showMsg('Mansion cleared!');
+      this.showMsg(MAP.name + ' cleared!');
       this.time.delayedCall(1500, () => showVictory());
     }
   }
@@ -734,7 +819,7 @@ class LevelScene extends Phaser.Scene {
     const lines = this.tasks.map((t, i) => (i < this.cur ? '[x] ' : i === this.cur ? '> ' : '[ ] ') + t.text);
     this.hudTasks.setText(
       state.name + ' (' + (state.gender === 'men' ? 'Man' : 'Woman') + ')\n' +
-      this.L.title + '\n' + lines.join('\n') +
+      MAPS[state.map].name + ' - ' + this.L.title + '\n' + lines.join('\n') +
       '\n\nKeys: ' + this.collected.key + '  Magic: ' + this.collected.magic +
       '  Books: ' + this.collected.book + '  Clues: ' + this.collected.clue
     );
@@ -772,8 +857,9 @@ const config = {
   scene: [LevelScene]
 };
 
-function playLevel(n) {
+function playLevel(n, mapIndex) {
   if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  state.map = mapIndex;
   state.level = n;
   showScreen(null);
   document.getElementById('gameWrap').style.display = 'block';
@@ -787,10 +873,12 @@ function playLevel(n) {
 
 function showVictory() {
   game.scene.stop('Level');
-  state.mapDone[0] = true;
+  state.mapDone[state.map] = true;
   document.getElementById('gameWrap').style.display = 'none';
-  document.getElementById('victoryText').textContent =
-    'The Haunted Mansion is cleared, ' + state.name + '. Ghost Forest will unlock in a future update.';
+  let text = MAPS[state.map].name + ' is cleared, ' + state.name + '.';
+  if (state.map === 0) text += ' Ghost Forest is now unlocked.';
+  else if (state.map === 1) text += ' The Cursed Carnival will unlock in a future update.';
+  document.getElementById('victoryText').textContent = text;
   showScreen('victory');
 }
 
