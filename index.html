@@ -2,44 +2,140 @@
 <html>
 <head>
 <meta charset="UTF-8">
-<title>Festival Game</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nightfall Festival</title>
 <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
-<style>body{margin:0;background:#000;overflow:hidden}</style>
+<style>
+  body { margin: 0; background: #0b0714; color: #f4e9d8; font-family: Georgia, serif; overflow: hidden; }
+  #menu {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 70% 20%, #c8d8e8 0, #2a2040 25%, #0b0714 70%);
+    z-index: 10;
+  }
+  .panel {
+    width: min(90vw, 420px); padding: 24px; box-sizing: border-box;
+    border: 3px solid #6b3d1e; border-radius: 12px; background: #1a1222e6;
+    text-align: center; box-shadow: 0 0 30px #ff7a1a55;
+  }
+  h1 { color: #ff8c2b; font-size: 32px; margin: 0 0 16px; text-shadow: 0 0 10px #ff5a00; }
+  p { margin: 8px 0; }
+  button {
+    display: block; width: 100%; margin: 10px 0; padding: 14px; font-size: 18px; font-family: inherit;
+    color: #fff; background: linear-gradient(#7a1f3d, #3d0f22); border: 2px solid #ff7a1a;
+    border-radius: 8px; cursor: pointer;
+  }
+  input {
+    width: 100%; box-sizing: border-box; padding: 12px; font-size: 18px; font-family: inherit;
+    background: #0b0714; color: #ffb86b; border: 2px solid #6b3d1e; border-radius: 6px;
+  }
+  .err { color: #ff7a7a; min-height: 20px; font-size: 14px; margin-top: 8px; }
+  .choice { display: flex; gap: 12px; }
+  .choice button { flex: 1; }
+  .hidden { display: none !important; }
+  #hud {
+    position: fixed; top: 8px; left: 8px; color: #ffb86b; font-size: 14px;
+    z-index: 5; pointer-events: none;
+  }
+</style>
 </head>
 <body>
+
+<div id="menu">
+  <div class="panel">
+    <h1>Nightfall Festival</h1>
+
+    <div id="s-welcome">
+      <button id="btn-guest">Enter the Darkness (Play as Guest)</button>
+    </div>
+
+    <div id="s-name" class="hidden">
+      <p>Enter your name (English letters and symbols only)</p>
+      <input id="name" maxlength="16" autocomplete="off" placeholder="YourName">
+      <div class="err" id="name-err"></div>
+      <button id="btn-name">Continue</button>
+    </div>
+
+    <div id="s-gender" class="hidden">
+      <p>Choose your character</p>
+      <div class="choice">
+        <button data-g="boy">Boy</button>
+        <button data-g="girl">Girl</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="hud" class="hidden"></div>
+
 <script>
+// ---------- Menu flow ----------
+let playerName = '';
+
+const show = id => document.getElementById(id).classList.remove('hidden');
+const hide = id => document.getElementById(id).classList.add('hidden');
+
+document.getElementById('btn-guest').onclick = () => {
+  hide('s-welcome');
+  show('s-name');
+  document.getElementById('name').focus();
+};
+
+document.getElementById('btn-name').onclick = () => {
+  const name = document.getElementById('name').value.trim();
+  const err = document.getElementById('name-err');
+  if (!/^[\x20-\x7E]+$/.test(name)) {
+    err.textContent = 'Use English letters and symbols only.';
+  } else if (!/[A-Za-z]/.test(name)) {
+    err.textContent = 'Include at least one English letter.';
+  } else {
+    err.textContent = '';
+    playerName = name;
+    hide('s-name');
+    show('s-gender');
+  }
+};
+
+document.querySelectorAll('[data-g]').forEach(b => {
+  b.onclick = () => startGame(b.dataset.g);
+});
+
+// ---------- Game ----------
 const W = 800, H = 450;
 const touch = { left: false, right: false, run: false, jump: false, attack: false };
 let facing = 1;
+let heroColor = 0x3b2f5a;
 
-const game = new Phaser.Game({
-  type: Phaser.AUTO,
-  width: W,
-  height: H,
-  backgroundColor: '#2b1a4a',
-  physics: { default: 'arcade', arcade: { gravity: { y: 900 } } },
-  scene: { create, update }
-});
+function startGame(gender) {
+  heroColor = gender === 'boy' ? 0x3b2f5a : 0x7a3b6e; // placeholder colors until the sprites are ready
+  hide('menu');
+  const hud = document.getElementById('hud');
+  hud.textContent = playerName + ' · ' + (gender === 'boy' ? 'Boy' : 'Girl');
+  hud.classList.remove('hidden');
+
+  new Phaser.Game({
+    type: Phaser.AUTO,
+    width: W,
+    height: H,
+    backgroundColor: '#2b1a4a',
+    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH, width: W, height: H },
+    physics: { default: 'arcade', arcade: { gravity: { y: 900 } } },
+    scene: { create, update }
+  });
+}
 
 function create() {
-  // Ground
   this.ground = this.add.rectangle(W / 2, H - 20, W, 40, 0x3a2a1a);
   this.physics.add.existing(this.ground, true);
 
-  // Player (placeholder rectangle until you have art)
-  this.player = this.add.rectangle(100, 300, 32, 48, 0xff9933);
+  this.player = this.add.rectangle(100, 300, 32, 48, heroColor);
   this.physics.add.existing(this.player);
   this.player.body.setCollideWorldBounds(true);
   this.physics.add.collider(this.player, this.ground);
 
-  // Keyboard
   this.cursors = this.input.keyboard.createCursorKeys();
   this.attackKey = this.input.keyboard.addKey('SPACE');
   this.runKey = this.input.keyboard.addKey('SHIFT');
 
-  this.add.text(10, 10, 'Arrows: move/jump  SHIFT: run  SPACE: attack', { fontSize: '14px', color: '#fff' });
-
-  // On-screen buttons for phones
   makeButton(this, 60, H - 90, '<', 'left');
   makeButton(this, 150, H - 90, '>', 'right');
   makeButton(this, W - 160, H - 90, 'JUMP', 'jump');
